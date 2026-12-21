@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isChordLine, parseSong, suggestCapo, transposeChord, transposeKey, interval } from './music.js';
+import { isChordLine, parseSong, parseStyles, toMarkup, suggestCapo, transposeChord, transposeKey, interval } from './music.js';
 
 test('transpõe acordes, baixos e sufixos', () => {
   assert.equal(transposeChord('C#m7', 1), 'Dm7');
@@ -35,4 +35,14 @@ test('sugere capotraste', () => {
   assert.deepEqual(suggestCapo('C'), { capo: 0, shape: 'C' });
   assert.deepEqual(suggestCapo('B'), { capo: 2, shape: 'A' });
   assert.deepEqual(suggestCapo('F#'), { capo: 2, shape: 'E' });
+});
+test('formatação em título e instrução da seção', () => {
+  for (const src of ['[{u:Introdução}] {azul:só teclado}\n| E | B |', '{u:[Introdução]} {azul:só teclado}\n| E | B |']) {
+    const [s] = parseSong(src);
+    assert.deepEqual([s.title, s.note, s.titleSpans[0].u, s.noteSpans[0].color], ['Introdução', 'só teclado', true, 'azul']);
+  }
+});
+test('marcação ida e volta', () => {
+  for (const l of ['a *b c* d', '{vermelho:{u:*x*}} y', '*A/C#*            D9', 'fo_go  {u:ã b}'])
+    assert.equal(toMarkup(parseStyles(l)), l);
 });

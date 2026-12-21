@@ -5,7 +5,7 @@ import { useApp } from '../lib/ctx.js';
 import { appLink, run, supabase } from '../lib/supabase.js';
 import { Back, Empty, Field, PageHead, SetlistCard, share, toast } from '../components/ui.jsx';
 import Stage from '../components/Stage.jsx';
-import { KEYS, fmtDate, norm, plural, songKey } from '../lib/music.js';
+import { KEYS, fmtDate, norm, plural, setlistItems, setlistSongUrl, songKey } from '../lib/music.js';
 import { setlistPdf } from '../lib/pdf.js';
 import { useUnsaved } from '../lib/hooks.js';
 
@@ -30,10 +30,7 @@ export function SetlistView() {
   const [stage, setStage] = useState(null);
   const s = setlists.find((x) => x.id === id);
   if (!s) return <><Back to="/setlists">Setlists</Back><Empty title="Setlist não encontrado" /></>;
-  const items = s.items
-    .map((i) => ({ ...i, song: songs.find((x) => x.id === i.song_id) }))
-    .filter((i) => i.song)
-    .map((i) => ({ ...i, key: i.key || songKey(i.song) }));
+  const items = setlistItems(s, songs);
   async function remove() {
     if (!confirm(`Apagar o setlist "${s.name}"? As músicas continuam na biblioteca.`)) return;
     try {
@@ -60,12 +57,12 @@ export function SetlistView() {
           {admin && <button className="act red" title="Apagar" aria-label="Apagar" onClick={remove}><Trash2 size={18} /></button>}
         </div>
       </div>
-      {items.length > 0 && <button className="btn primary actions" onClick={() => setStage(0)}><Play size={17} /> Tocar o setlist</button>}
+      {items.length > 0 && <button className="btn primary actions" onClick={() => setStage(0)}><Play size={17} /> Modo ensaio</button>}
       {s.notes && <div className="card pad pre">{s.notes}</div>}
       <ol className="set">
         {items.map((i, n) => (
           <li key={i.id}>
-            <Link className="item" to={`/musica/${i.song_id}?tom=${encodeURIComponent(i.key)}`}>
+            <Link className="item" to={setlistSongUrl(id, i, n)}>
               <span className="item-icon num">{n + 1}</span>
               <span className="item-text"><strong>{i.song.title}</strong><small>{[i.song.artist, i.notes].filter(Boolean).join(' · ')}</small></span>
               <span className="key">{i.key}</span>
@@ -73,7 +70,7 @@ export function SetlistView() {
           </li>
         ))}
       </ol>
-      {stage !== null && <Stage items={items.map((i) => ({ song: i.song, key: i.key, capo: i.song.capo }))} start={stage} onClose={() => setStage(null)} />}
+      {stage !== null && <Stage items={items} start={stage} onClose={() => setStage(null)} />}
     </>
   );
 }

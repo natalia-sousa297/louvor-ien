@@ -51,7 +51,7 @@ export const COLORS = {
 const OPEN = new RegExp(`^\\{(u|${Object.keys(COLORS).join('|')}):`);
 
 /** Texto com marcação -> lista de caracteres com estilo. */
-function parseStyles(raw) {
+export function parseStyles(raw) {
   const chars = [];
   const stack = [];
   let bold = false;
@@ -93,6 +93,20 @@ function toSpans(chars) {
   return out;
 }
 
+/** Caracteres com estilo -> texto com marcação (o inverso de parseStyles). */
+export function toMarkup(chars) {
+  return toSpans(chars)
+    .map(({ text, b, u, color }) => {
+      const [, before, body, after] = /^(\s*)(.*?)(\s*)$/.exec(text);
+      if (!body || body.includes('}')) return text;
+      let out = b && !body.includes('*') ? `*${body}*` : body;
+      if (u) out = `{u:${out}}`;
+      if (color) out = `{${color}:${out}}`;
+      return before + out + after;
+    })
+    .join('');
+}
+
 /** Transpõe mantendo cada acorde na sua coluna, sobre a mesma sílaba. */
 function transposeChars(chars, n) {
   if (mod(n) === 0) return chars;
@@ -113,18 +127,22 @@ function transposeChars(chars, n) {
 export function parseSong(content, semitones = 0) {
   const sections = [];
   let cur = null;
-  const open = (title, note) => sections.push((cur = { title, note, lines: [] }));
+  const str = (chars) => chars.map((x) => x.c).join('');
+  const open = (title, note) =>
+    sections.push((cur = { title: str(title), titleSpans: toSpans(title), note: str(note), noteSpans: toSpans(note), lines: [] }));
   for (const raw of (content || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n')) {
-    const head = /^\s*\[([^\]]+)\]\s*(.*)$/.exec(raw);
+    let chars = parseStyles(raw.trimEnd());
+    const plain = str(chars);
+    const head = /^\s*\[\s*([^\]]+?)\s*\]\s*(.*)$/.exec(plain);
     if (head && !CHORD.test(head[1])) {
-      open(head[1].trim(), head[2].trim());
+      const from = plain.indexOf(head[1], plain.indexOf('[') + 1);
+      open(chars.slice(from, from + head[1].length), chars.slice(plain.length - head[2].length));
       continue;
     }
-    if (!cur) open('', '');
-    let chars = parseStyles(raw.trimEnd());
-    const chords = isChordLine(chars.map((x) => x.c).join(''));
+    if (!cur) open([], []);
+    const chords = isChordLine(plain);
     if (chords) chars = transposeChars(chars, semitones);
-    cur.lines.push({ chords, spans: toSpans(chars), text: chars.map((x) => x.c).join('') });
+    cur.lines.push({ chords, spans: toSpans(chars), text: str(chars) });
   }
   for (const s of sections) {
     while (s.lines.length && !s.lines.at(-1).text.trim()) s.lines.pop();
@@ -141,6 +159,15 @@ export function suggestCapo(key) {
   }
   return { capo: 0, shape: key };
 }
+
+/** Músicas do setlist na ordem, já com o tom em que serão tocadas. */
+export const setlistItems = (setlist, songs) =>
+  setlist.items
+    .map((i) => ({ ...i, song: songs.find((s) => s.id === i.song_id) }))
+    .filter((i) => i.song)
+    .map((i) => ({ ...i, key: i.key || songKey(i.song), capo: i.song.capo }));
+export const setlistSongUrl = (setlistId, item, n) =>
+  `/musica/${item.song_id}?tom=${encodeURIComponent(item.key)}&setlist=${setlistId}&n=${n}`;
 
 export const songKey = (song) => song.current_key || song.original_key;
 export const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Bold, Eye, Heading, PencilLine, Save, Underline } from 'lucide-react';
+import { Eye, PencilLine, Save } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { run, supabase } from '../lib/supabase.js';
 import { Back, Empty, Field, PageHead, toast } from '../components/ui.jsx';
 import Chart from '../components/Chart.jsx';
-import { COLORS, KEYS } from '../lib/music.js';
+import Editor from '../components/Editor.jsx';
+import { KEYS } from '../lib/music.js';
 import { useUnsaved } from '../lib/hooks.js';
 
 const BLANK = {
@@ -26,35 +27,12 @@ export default function SongForm() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
-  const area = useRef(null);
   useUnsaved(dirty);
   if (id && !song) return <Empty title="Música não encontrada" />;
 
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setDirty(true); };
   const bind = (k) => ({ value: f[k], onChange: (e) => set(k, e.target.value) });
   const text = (k, label, props) => <Field label={label}><input placeholder={label} {...bind(k)} {...props} /></Field>;
-
-  function replace(from, to, str) {
-    const el = area.current;
-    el.focus();
-    el.setSelectionRange(from, to);
-    // execCommand mantém o "desfazer" (Ctrl+Z) funcionando
-    if (!document.execCommand('insertText', false, str)) set('content', f.content.slice(0, from) + str + f.content.slice(to));
-  }
-  function wrap(open, close) {
-    const { selectionStart: a, selectionEnd: b, value } = area.current;
-    if (a === b) return toast('Selecione primeiro o trecho que quer formatar.');
-    // cada linha recebe a própria marcação
-    replace(a, b, value.slice(a, b).split('\n').map((l) => (l.trim() ? l.replace(/^(\s*)(.*?)(\s*)$/, `$1${open}$2${close}$3`) : l)).join('\n'));
-  }
-  function heading() {
-    const { selectionStart: a, value } = area.current;
-    const from = value.lastIndexOf('\n', a - 1) + 1;
-    const end = value.indexOf('\n', a);
-    const to = end < 0 ? value.length : end;
-    const line = value.slice(from, to).trim();
-    replace(from, to, /^\[.*\]/.test(line) ? line.replace(/^\[(.*?)\]/, '$1') : `[${line || 'Refrão'}]`);
-  }
 
   async function save(e) {
     e.preventDefault();
@@ -110,25 +88,13 @@ export default function SongForm() {
       </div>
       <div className="card pad">
         <h2>Letra e cifra</h2>
-        <p className="muted">Use [Intro], [Verso] ou [Refrão] para marcar seções — personalize o nome como quiser. Para instruções da banda, escreva após o colchete: [Refrão] entra bateria, tribal. Coloque acordes em linhas separadas da letra, mantendo os espaços para o alinhamento. A barra acima do campo aplica negrito, sublinhado e cores ao trecho selecionado. Escreva os acordes no tom real, sem descontar o capotraste.</p>
-        <div className="tools">
-          {!preview && (
-            <>
-              <button type="button" title="Negrito" aria-label="Negrito" onClick={() => wrap('*', '*')}><Bold size={16} /></button>
-              <button type="button" title="Sublinhado" aria-label="Sublinhado" onClick={() => wrap('{u:', '}')}><Underline size={16} /></button>
-              <button type="button" title="Transformar a linha em seção" aria-label="Transformar a linha em seção" onClick={heading}><Heading size={16} /></button>
-              <i />
-              {Object.entries(COLORS).map(([n, c]) => (
-                <button key={n} type="button" title={`Cor: ${n}`} aria-label={`Cor: ${n}`} onClick={() => wrap(`{${n}:`, '}')}><span className="dot" style={{ background: c }} /></button>
-              ))}
-              <i />
-            </>
-          )}
-          <button type="button" className="wide" onClick={() => setPreview(!preview)}>{preview ? <><PencilLine size={16} /> Editar</> : <><Eye size={16} /> Ver como fica</>}</button>
-        </div>
+        <p className="muted">Use [Intro], [Verso] ou [Refrão] para marcar seções — personalize o nome como quiser. Para instruções da banda, escreva após o colchete: [Refrão] entra bateria, tribal. Coloque acordes em linhas separadas da letra, mantendo os espaços para o alinhamento. Para negrito, sublinhado ou cor, selecione o trecho e toque no botão; toque de novo para tirar. O H transforma a linha em seção. Escreva os acordes no tom real, sem descontar o capotraste.</p>
         {preview
           ? <div className="preview"><Chart content={f.content} semitones={0} size={16} /></div>
-          : <textarea ref={area} className="mono" rows={22} wrap="off" spellCheck={false} placeholder={SAMPLE} aria-label="Letra e cifra" {...bind('content')} />}
+          : <Editor value={f.content} onChange={(v) => set('content', v)} placeholder={SAMPLE} />}
+        <button type="button" className="btn small" style={{ marginTop: 12 }} onClick={() => setPreview(!preview)}>
+          {preview ? <><PencilLine size={16} /> Voltar a editar</> : <><Eye size={16} /> Ver como fica</>}
+        </button>
       </div>
       <div className="card pad">
         <Field label="Observações"><textarea rows={4} placeholder="Orientações para a equipe..." {...bind('notes')} /></Field>

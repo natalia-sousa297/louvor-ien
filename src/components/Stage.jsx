@@ -15,6 +15,7 @@ export default function Stage({ items, start = 0, onClose }) {
   const box = useRef(null);
   const { song, key, capo = 0 } = items[i];
   const semis = interval(songKey(song), key) + (shift[i] || 0);
+  const close = () => onClose(i);
   const go = (n) => {
     if (!items[n]) return;
     setI(n);
@@ -41,7 +42,7 @@ export default function Stage({ items, start = 0, onClose }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close();
       else if (e.key === 'ArrowRight') go(i + 1);
       else if (e.key === 'ArrowLeft') go(i - 1);
       else if (e.key === ' ') { e.preventDefault(); setPlaying((p) => !p); }
@@ -80,7 +81,7 @@ export default function Stage({ items, start = 0, onClose }) {
             {items.length > 1 && ` · ${i + 1} de ${items.length}`}
           </small>
         </div>
-        <button className="sq" onClick={onClose} aria-label="Fechar tela cheia"><X size={20} /></button>
+        <button className="sq" onClick={close} aria-label="Fechar tela cheia"><X size={20} /></button>
       </div>
       <div className="stage-body" ref={box}>
         <Chart content={song.content} semitones={semis - capo} size={size} />

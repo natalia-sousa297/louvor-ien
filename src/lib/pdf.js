@@ -33,7 +33,9 @@ function writer(doc) {
         const x = M + doc.getTextWidth(t) + 12;
         if (s.note && !lyricsOnly) {
           font('helvetica', 'italic', 9.5, [120, 120, 120]);
-          doc.text(doc.splitTextToSize(safe(s.note), W - M - x)[0], x, w.y);
+          const note = doc.splitTextToSize(safe(s.note), W - M - x);
+          doc.text(note, x, w.y);
+          w.y += (note.length - 1) * 11;
         }
         rule(w.y + 7, 225);
         w.y += 23;

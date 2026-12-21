@@ -1,24 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Download, ExternalLink, FileDown, FileText, Guitar, Heart, Maximize2, Minus, Pencil, Plus, Share2, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileDown, FileText, Guitar, Heart, Maximize2, Minus, Pencil, Plus, Share2, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { appLink, run, supabase } from '../lib/supabase.js';
 import { Back, Empty, share, toast } from '../components/ui.jsx';
 import Chart from '../components/Chart.jsx';
 import Stage from '../components/Stage.jsx';
 import { useFontSize } from '../lib/hooks.js';
-import { interval, parseSong, songKey, suggestCapo, transposeKey } from '../lib/music.js';
+import { interval, parseSong, setlistItems, setlistSongUrl, songKey, suggestCapo, transposeKey } from '../lib/music.js';
 import { fileName, songPdf } from '../lib/pdf.js';
 
 export default function Song() {
   const { id } = useParams();
-  const { songs } = useApp();
+  const { songs, setlists } = useApp();
+  const [params] = useSearchParams();
   const song = songs.find((s) => s.id === id);
   if (!song) return <><Back to="/biblioteca">Biblioteca</Back><Empty title="Música não encontrada">Ela pode ter sido apagada.</Empty></>;
-  return <View key={id} song={song} />;
+  // Aberta a partir de um setlist: dá para ir à música anterior e à próxima.
+  const setlist = setlists.find((s) => s.id === params.get('setlist'));
+  const items = setlist ? setlistItems(setlist, songs) : [];
+  const n = +params.get('n');
+  const set = items[n]?.song_id === id ? { setlist, items, n } : null;
+  return <View key={`${id}${params}`} song={song} set={set} />;
 }
 
-function View({ song }) {
+function View({ song, set }) {
   const { admin, favorites, toggleFavorite, reload, setData } = useApp();
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -67,7 +73,7 @@ function View({ song }) {
 
   return (
     <>
-      <Back to="/biblioteca">Biblioteca</Back>
+      <Back to={set ? `/setlists/${set.setlist.id}` : '/biblioteca'}>{set ? set.setlist.name : 'Biblioteca'}</Back>
       <div className="song-head">
         <div>
           <p className="kicker green">Cifra da equipe</p>
@@ -119,7 +125,38 @@ function View({ song }) {
           {!info.length && !song.tags.length && !song.notes && !song.youtube_url && !song.spotify_url && <p className="muted">Sem informações adicionais.</p>}
         </aside>
       </div>
-      {stage && <Stage items={[{ song, key, capo }]} onClose={() => setStage(false)} />}
+      {set && <SetNav {...set} />}
+      {stage && (
+        <Stage
+          items={set ? set.items.map((x, i) => (i === set.n ? { song, key, capo } : x)) : [{ song, key, capo }]}
+          start={set?.n || 0}
+          onClose={(i) => {
+            setStage(false);
+            if (set && i !== set.n) nav(setlistSongUrl(set.setlist.id, set.items[i], i), { replace: true });
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function SetNav({ setlist, items, n }) {
+  const Go = ({ to, label, next }) => {
+    const item = items[to];
+    if (!item) return <span className="go-song off">{next ? 'Última música' : 'Primeira música'}</span>;
+    return (
+      <Link className={`go-song ${next ? 'next' : ''}`} replace to={setlistSongUrl(setlist.id, item, to)}>
+        {!next && <ChevronLeft size={20} />}
+        <span><small>{label}</small><strong>{item.song.title}</strong></span>
+        {next && <ChevronRight size={20} />}
+      </Link>
+    );
+  };
+  return (
+    <nav className="set-nav" aria-label="Músicas do setlist">
+      <Go to={n - 1} label="Anterior" />
+      <b>{n + 1}/{items.length}</b>
+      <Go to={n + 1} label="Próxima" next />
+    </nav>
   );
 }
