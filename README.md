@@ -15,6 +15,9 @@ Em **Settings → Pages → Build and deployment → Source**, escolha **GitHub 
 
 As cifras ficam **somente no banco**, visíveis apenas para integrantes aprovados; não as coloque neste repositório. A chave em `src/lib/supabase.js` é pública por natureza: quem protege os dados são as regras em `supabase/migrations`.
 
+## Sem internet
+Depois de aberto uma vez com internet, o app e as cifras ficam guardados no aparelho (`sw.template.js` e `src/lib/offline.js`). Editar, favoritar e gerir a equipe exigem conexão. Sair da conta apaga a cópia.
+
 ## Formato da cifra
 ```
 [Refrão] entra bateria

@@ -34,6 +34,8 @@ main{padding:40px 32px 80px;max-width:1280px;margin:0 auto}
 .avatar{width:40px;height:40px;border-radius:12px;background:var(--mint);color:var(--green);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
 .avatar.round{border-radius:50%;width:36px;height:36px}
 
+.offline{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--sand);color:#5c4712;font-size:13px;font-weight:600;padding:8px 16px;text-align:center}
+
 /* botões */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:45px;padding:0 17px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:14px;white-space:nowrap}
 .btn:hover:not(:disabled){border-color:#c9c2b6}

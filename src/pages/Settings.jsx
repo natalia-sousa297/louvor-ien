@@ -4,6 +4,7 @@ import { useApp } from '../lib/ctx.js';
 import { run, supabase } from '../lib/supabase.js';
 import { Field, PageHead, toast } from '../components/ui.jsx';
 import { changePassword, ErrorText, useSubmit } from './Auth.jsx';
+import { leave } from '../lib/offline.js';
 import { libraryPdf } from '../lib/pdf.js';
 
 export default function Settings() {
@@ -75,7 +76,7 @@ export default function Settings() {
         <p className="muted">Baixe todas as cifras em um único arquivo, com índice. Serve também como cópia de segurança.</p>
         <button className="btn" disabled={busy || !songs.length} onClick={pdf}><FileDown size={17} /> {busy ? 'Gerando…' : 'Baixar biblioteca'}</button>
       </div>
-      <button className="btn" onClick={() => { location.hash = '#/'; supabase.auth.signOut({ scope: 'local' }); }}><LogOut size={17} /> Sair da conta</button>
+      <button className="btn" onClick={() => leave(supabase)}><LogOut size={17} /> Sair da conta</button>
     </div>
   );
 }

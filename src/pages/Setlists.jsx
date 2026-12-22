@@ -52,7 +52,7 @@ export function SetlistView() {
         </div>
         <div className="acts">
           <button className="act" title="Compartilhar" aria-label="Compartilhar" onClick={() => share(s.name, message, appLink(`/setlists/${id}`))}><Share2 size={18} /></button>
-          <button className="act" title="Baixar PDF" aria-label="Baixar PDF" disabled={!items.length} onClick={() => setlistPdf(s, items).catch(() => toast('Não foi possível gerar o PDF.', true))}><FileDown size={18} /></button>
+          <button className="act" title="Baixar PDF" aria-label="Baixar PDF" disabled={!items.length} onClick={() => setlistPdf(s, items).then(() => toast('PDF baixado! Procure em Downloads.')).catch(() => toast('Não foi possível gerar o PDF.', true))}><FileDown size={18} /></button>
           {admin && <Link className="act dark" title="Editar" aria-label="Editar" to={`/setlists/${id}/editar`}><Pencil size={18} /></Link>}
           {admin && <button className="act red" title="Apagar" aria-label="Apagar" onClick={remove}><Trash2 size={18} /></button>}
         </div>

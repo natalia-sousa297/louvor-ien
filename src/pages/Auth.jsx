@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Clock, Music2 } from 'lucide-react';
 import { supabase, equipe } from '../lib/supabase.js';
+import { leave } from '../lib/offline.js';
 import { Field, Loading, toast } from '../components/ui.jsx';
 
 const Card = ({ title, sub, children }) => (
@@ -86,7 +87,7 @@ export function Pendente({ profile, retry }) {
           <Clock size={16} /> {busy ? 'Verificando…' : 'Verificar novamente'}
         </button>
       )}
-      <button className="link" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sair</button>
+      <button className="link" onClick={() => leave(supabase)}>Sair</button>
     </Card>
   );
 }

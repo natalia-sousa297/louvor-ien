@@ -46,7 +46,8 @@ function View({ song, set }) {
     return () => clearTimeout(h);
   }, [song.id]);
 
-  const pdf = (lyrics) => songPdf(song, key, capo, lyrics).catch((e) => { console.error(e); toast('Não foi possível gerar o PDF.', true); });
+  const pdf = (lyrics) => songPdf(song, key, capo, lyrics).then(() =>
+    toast(lyrics ? 'PDF só com a letra baixado. Para baixar com os acordes, use o botão ao lado.' : 'PDF da cifra baixado! Procure em Downloads.')).catch((e) => { console.error(e); toast('Não foi possível gerar o PDF.', true); });
   function txt() {
     const body = parseSong(song.content, semis - capo)
       .map((s) => [s.title && `[${s.title}] ${s.note}`.trim(), ...s.lines.map((l) => l.text)].filter((x) => x !== '').join('\n')).join('\n\n');

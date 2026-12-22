@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { supabase, run } from './lib/supabase.js';
 import { Ctx } from './lib/ctx.js';
+import { clearCopy, readCopy, saveCopy } from './lib/offline.js';
 import Layout from './components/Layout.jsx';
 import { Loading, Toasts, toast } from './components/ui.jsx';
 import { Convite, Entrar, Pendente, Redefinir } from './pages/Auth.jsx';
@@ -16,13 +17,24 @@ import Settings from './pages/Settings.jsx';
 const EMPTY = { songs: [], setlists: [], favorites: new Set(), ministry: 'Ministério de Louvor IEN' };
 
 export default function App() {
-  const [userId, setUserId] = useState(undefined); // undefined = carregando
-  const [profile, setProfile] = useState(undefined);
-  const [data, setData] = useState(null);
+  const [copy] = useState(readCopy); // o que ficou guardado da última vez
+  const [userId, setUserId] = useState(copy?.profile.id); // undefined = carregando
+  const [profile, setProfile] = useState(copy?.profile);
+  const [data, setData] = useState(copy?.data ?? null);
+  const [online, setOnline] = useState(navigator.onLine);
+  const [stale, setStale] = useState(false); // mostrando a cópia porque a rede falhou
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setUserId(session?.user.id ?? null));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session) setUserId(session.user.id);
+      else if (event === 'SIGNED_OUT' || !readCopy()) {
+        clearCopy();
+        setProfile(undefined);
+        setData(null);
+        setUserId(null);
+      } // sem internet a sessão não renova, mas a pessoa continua na conta
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -48,18 +60,37 @@ export default function App() {
     try {
       const p = await run(supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
       if (p?.status === 'aprovado') await load();
+      else {
+        clearCopy();
+        setData(null);
+      }
       setProfile(p);
+      setStale(false);
     } catch (e) {
       console.error(e);
+      setStale(true);
       setError('Não foi possível carregar. Verifique sua internet.');
     }
   }, [userId, load]);
 
+  useEffect(() => { start(); }, [start]);
+
   useEffect(() => {
-    setProfile(undefined);
-    setData(null);
-    start();
+    const change = () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine) start();
+    };
+    addEventListener('online', change);
+    addEventListener('offline', change);
+    return () => {
+      removeEventListener('online', change);
+      removeEventListener('offline', change);
+    };
   }, [start]);
+
+  useEffect(() => {
+    if (data && profile?.status === 'aprovado') saveCopy(profile, data);
+  }, [data, profile]);
 
   // Ao voltar para o app, busca o que a equipe mudou.
   useEffect(() => {
@@ -104,7 +135,7 @@ export default function App() {
   let screen;
   if (userId === undefined) screen = <Loading full />;
   else if (userId === null) screen = <Entrar />;
-  else if (error)
+  else if (error && !data)
     screen = (
       <div className="center-page">
         <p>{error}</p>
@@ -117,7 +148,7 @@ export default function App() {
     const admin = profile.role === 'admin';
     const only = (el) => (admin ? el : <Navigate to="/" replace />);
     screen = (
-      <Ctx.Provider value={{ ...data, profile, setProfile, admin, reload: load, setData, toggleFavorite }}>
+      <Ctx.Provider value={{ ...data, profile, setProfile, admin, reload: load, setData, toggleFavorite, offline: !online || stale }}>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />

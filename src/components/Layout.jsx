@@ -1,10 +1,10 @@
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
-import { Heart, House, LibraryBig, ListMusic, Music2, Plus, Settings, Users } from 'lucide-react';
+import { Heart, House, LibraryBig, ListMusic, Music2, Plus, Settings, Users, WifiOff } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 
 export default function Layout() {
-  const { ministry, admin, profile } = useApp();
+  const { ministry, admin, profile, offline } = useApp();
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   const nav = [
@@ -48,6 +48,7 @@ export default function Layout() {
             <Link className="avatar round" to="/ajustes" aria-label="Minha conta">{profile.name[0].toUpperCase()}</Link>
           </div>
         </header>
+        {offline && <p className="offline" role="status"><WifiOff size={15} /> Sem internet: mostrando as cifras guardadas neste aparelho.</p>}
         <main><Outlet /></main>
       </div>
     </div>
