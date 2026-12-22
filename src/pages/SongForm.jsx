@@ -6,7 +6,7 @@ import { run, supabase } from '../lib/supabase.js';
 import { Back, Empty, Field, PageHead, toast } from '../components/ui.jsx';
 import Chart from '../components/Chart.jsx';
 import Editor from '../components/Editor.jsx';
-import { KEYS } from '../lib/music.js';
+import { KEYS, tidy } from '../lib/music.js';
 import { useUnsaved } from '../lib/hooks.js';
 
 const BLANK = {
@@ -39,7 +39,7 @@ export default function SongForm() {
     if (busy) return;
     setBusy(true);
     const row = {
-      ...f, title: f.title.trim(), artist: f.artist.trim(), bpm: f.bpm ? +f.bpm : null, capo: +f.capo,
+      ...f, content: tidy(f.content), title: tidy(f.title).trim(), artist: f.artist.trim(), bpm: f.bpm ? +f.bpm : null, capo: +f.capo,
       current_key: f.current_key || null, youtube_url: f.youtube_url.trim(), spotify_url: f.spotify_url.trim(),
       tags: f.tags.split(',').map((t) => t.trim()).filter(Boolean),
     };

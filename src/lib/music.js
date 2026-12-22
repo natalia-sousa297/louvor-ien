@@ -50,6 +50,16 @@ export function isChordLine(line) {
   return p.every((x) => x.chord || FILLER.test(x.text));
 }
 
+/** Texto colado de sites e apps traz caracteres invisíveis que escondem acordes e seções. */
+export const tidy = (text) =>
+  (text || '')
+    .replace(/\r\n?|[\u2028\u2029]/g, '\n')
+    .replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g, '')
+    .replace(/\t/g, '    ')
+    .replace(/[\u00a0\u2000-\u200a\u202f]/g, ' ')
+    .replace(/♯/g, '#')
+    .replace(/♭/g, 'b');
+
 /* ---------- Formatação: *negrito*  {u:sublinhado}  {vermelho:texto} ---------- */
 export const COLORS = {
   vermelho: '#ef4444',
@@ -136,7 +146,7 @@ function transposeChars(chars, n) {
 
 /** A cifra inteira em outro tom, preservando letra, seções e formatação. */
 export const transposeContent = (content, n) =>
-  (content || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n')
+  tidy(content).split('\n')
     .map((raw) => {
       const chars = parseStyles(raw.trimEnd());
       return isChordLine(chars.map((x) => x.c).join('')) ? toMarkup(transposeChars(chars, n)) : raw;
@@ -153,7 +163,7 @@ export function parseSong(content, semitones = 0) {
   const str = (chars) => chars.map((x) => x.c).join('');
   const open = (title, note) =>
     sections.push((cur = { title: str(title), titleSpans: toSpans(title), note: str(note), noteSpans: toSpans(note), lines: [] }));
-  for (const raw of (content || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n')) {
+  for (const raw of tidy(content).split('\n')) {
     let chars = parseStyles(raw.trimEnd());
     const plain = str(chars);
     const head = /^\s*\[\s*([^\]]+?)\s*\]\s*(.*)$/.exec(plain);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isChordLine, parseSong, parseStyles, toMarkup, transposeContent, versionTitle, suggestCapo, transposeChord, transposeKey, interval } from './music.js';
+import { tidy, isChordLine, parseSong, parseStyles, toMarkup, transposeContent, versionTitle, suggestCapo, transposeChord, transposeKey, interval } from './music.js';
 
 test('transpõe acordes, baixos e sufixos', () => {
   assert.equal(transposeChord('C#m7', 1), 'Dm7');
@@ -54,4 +54,11 @@ test('nova versão em outro tom', () => {
 test('acorde de passagem entre parênteses muda de tom', () => {
   assert.equal(transposeContent('G     (Am7)  D\n| C | (D4  D) | G |\n(F, G/B)   A7(9)', 2), 'A     (Bm7)  E\n| D | (E4  E) | A |\n(G, A/C#)  B7(9)');
   assert.equal(isChordLine('(Aleluia, amém)'), false);
+});
+test('texto colado com caracteres invisíveis', () => {
+  const src = '\u200b[Refrão]\r\n\u200bDm7   C/E\u00a0   B♭\r\n\u200bSanto';
+  const [s] = parseSong(src);
+  assert.deepEqual([s.title, s.lines.map((l) => l.chords)], ['Refrão', [true, false]]);
+  assert.equal(transposeContent(src, 2), '[Refrão]\nEm7   D/F#   C\nSanto');
+  assert.equal(tidy(null), '');
 });

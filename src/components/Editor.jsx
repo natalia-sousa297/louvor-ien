@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bold, Heading, Underline } from 'lucide-react';
-import { COLORS, parseStyles, toMarkup } from '../lib/music.js';
+import { COLORS, parseStyles, tidy, toMarkup } from '../lib/music.js';
 
 const INK = '#182b26';
 const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
@@ -129,7 +129,7 @@ export default function Editor({ value, onChange, placeholder }) {
   }
   function paste(e) {
     e.preventDefault();
-    const text = e.clipboardData.getData('text/plain').replace(/\r/g, '').replace(/\t/g, '    ');
+    const text = tidy(e.clipboardData.getData('text/plain'));
     document.execCommand('insertText', false, text);
   }
 
