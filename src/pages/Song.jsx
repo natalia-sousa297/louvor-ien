@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileDown, FileText, Guitar, Heart, Maximize2, Minus, Pencil, Plus, Share2, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CopyPlus, Download, ExternalLink, FileDown, FileText, Guitar, Heart, Maximize2, Minus, Pencil, Plus, Share2, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { appLink, run, supabase } from '../lib/supabase.js';
 import { Back, Empty, share, toast } from '../components/ui.jsx';
 import Chart from '../components/Chart.jsx';
 import Stage from '../components/Stage.jsx';
 import { useFontSize } from '../lib/hooks.js';
-import { interval, parseSong, setlistItems, setlistSongUrl, songKey, suggestCapo, transposeKey } from '../lib/music.js';
+import { interval, parseSong, setlistItems, setlistSongUrl, songKey, suggestCapo, transposeContent, transposeKey, versionTitle } from '../lib/music.js';
 import { fileName, songPdf } from '../lib/pdf.js';
 
 export default function Song() {
@@ -25,7 +25,7 @@ export default function Song() {
 }
 
 function View({ song, set }) {
-  const { admin, favorites, toggleFavorite, reload, setData } = useApp();
+  const { songs, admin, favorites, toggleFavorite, reload, setData } = useApp();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const base = songKey(song);
@@ -33,6 +33,7 @@ function View({ song, set }) {
   const [capo, setCapo] = useState(song.capo);
   const [size, setSize] = useFontSize();
   const [stage, setStage] = useState(false);
+  const [saving, setSaving] = useState(false);
   const key = transposeKey(base, semis);
   const tip = suggestCapo(key);
   const fav = favorites.has(song.id);
@@ -56,6 +57,30 @@ function View({ song, set }) {
     a.download = `${fileName(song.title)}.txt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function saveVersion() {
+    const title = versionTitle(song.title, key);
+    const same = songs.find((s) => s.artist === song.artist && songKey(s) === key && versionTitle(s.title, key) === title);
+    if (same) {
+      toast(`Já existe uma versão em ${key}. Abrindo…`);
+      nav(`/musica/${same.id}`);
+      return;
+    }
+    if (!confirm(`Salvar "${title}" na biblioteca da equipe? A versão em ${base} continua como está.`)) return;
+    setSaving(true);
+    const { id, views, created_at, updated_at, created_by, ...rest } = song;
+    try {
+      const saved = await run(supabase.from('songs').insert({
+        ...rest, title, capo, current_key: key === song.original_key ? null : key, content: transposeContent(song.content, semis),
+      }).select('id').single());
+      await reload();
+      toast(`Versão em ${key} salva!`);
+      nav(`/musica/${saved.id}`);
+    } catch (e) {
+      console.error(e);
+      toast('Não foi possível salvar. Verifique sua internet e tente de novo.', true);
+      setSaving(false);
+    }
   }
   async function remove() {
     if (!confirm(`Apagar "${song.title}" para toda a equipe? Ela também sai dos setlists. Não dá para desfazer.`)) return;
@@ -103,6 +128,11 @@ function View({ song, set }) {
           <button className="sq" onClick={() => setSize(size - 1)} aria-label="Diminuir letra">A-</button>
           <button className="sq" onClick={() => setSize(size + 1)} aria-label="Aumentar letra">A+</button>
         </div>
+        {admin && key !== base && (
+          <button className="btn primary small save-version" disabled={saving} onClick={saveVersion}>
+            <CopyPlus size={15} /> {saving ? 'Salvando…' : `Salvar nova versão em ${key}`}
+          </button>
+        )}
       </div>
       <div className="card bar">
         <div className="row">

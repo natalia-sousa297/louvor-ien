@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isChordLine, parseSong, parseStyles, toMarkup, suggestCapo, transposeChord, transposeKey, interval } from './music.js';
+import { isChordLine, parseSong, parseStyles, toMarkup, transposeContent, versionTitle, suggestCapo, transposeChord, transposeKey, interval } from './music.js';
 
 test('transpõe acordes, baixos e sufixos', () => {
   assert.equal(transposeChord('C#m7', 1), 'Dm7');
@@ -45,4 +45,9 @@ test('formatação em título e instrução da seção', () => {
 test('marcação ida e volta', () => {
   for (const l of ['a *b c* d', '{vermelho:{u:*x*}} y', '*A/C#*            D9', 'fo_go  {u:ã b}'])
     assert.equal(toMarkup(parseStyles(l)), l);
+});
+test('nova versão em outro tom', () => {
+  const src = '[{u:Refrão}] A banda entra\n*C*    {vermelho:G/B}\nA letra  fica';
+  assert.equal(transposeContent(src, 2), '[{u:Refrão}] A banda entra\n*D*    {vermelho:A/C#}\nA letra  fica');
+  assert.equal(versionTitle('Dia Especial (tom A)', 'C#'), 'Dia Especial (tom C#)');
 });

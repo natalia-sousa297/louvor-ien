@@ -123,6 +123,18 @@ function transposeChars(chars, n) {
   return out;
 }
 
+/** A cifra inteira em outro tom, preservando letra, seções e formatação. */
+export const transposeContent = (content, n) =>
+  (content || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n')
+    .map((raw) => {
+      const chars = parseStyles(raw.trimEnd());
+      return isChordLine(chars.map((x) => x.c).join('')) ? toMarkup(transposeChars(chars, n)) : raw;
+    })
+    .join('\n');
+
+/** "Música" ou "Música (tom G)" -> "Música (tom A)" */
+export const versionTitle = (title, key) => `${title.replace(/\s*\(tom [^)]*\)\s*$/i, '')} (tom ${key})`;
+
 /** Cifra em texto -> seções: [{ title, note, lines: [{ chords, spans, text }] }] */
 export function parseSong(content, semitones = 0) {
   const sections = [];
