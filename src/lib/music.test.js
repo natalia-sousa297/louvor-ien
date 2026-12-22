@@ -51,3 +51,7 @@ test('nova versão em outro tom', () => {
   assert.equal(transposeContent(src, 2), '[{u:Refrão}] A banda entra\n*D*    {vermelho:A/C#}\nA letra  fica');
   assert.equal(versionTitle('Dia Especial (tom A)', 'C#'), 'Dia Especial (tom C#)');
 });
+test('acorde de passagem entre parênteses muda de tom', () => {
+  assert.equal(transposeContent('G     (Am7)  D\n| C | (D4  D) | G |\n(F, G/B)   A7(9)', 2), 'A     (Bm7)  E\n| D | (E4  E) | A |\n(G, A/C#)  B7(9)');
+  assert.equal(isChordLine('(Aleluia, amém)'), false);
+});

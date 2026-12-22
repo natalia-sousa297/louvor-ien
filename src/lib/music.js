@@ -28,10 +28,21 @@ export function transposeChord(chord, n) {
 /** Pedaços da linha de acordes: [{ text, at, chord }] (ignora espaços). */
 function pieces(line) {
   const out = [];
-  for (const m of line.matchAll(/\||[^\s|]+/g)) out.push({ text: m[0], at: m.index, chord: CHORD.test(m[0]) });
+  const push = (text, at) => text && out.push({ text, at, chord: CHORD.test(text) });
+  for (const m of line.matchAll(/[|,]|[^\s|,]+/g)) {
+    // "(D4", "D)" e "(Em)": o parêntese fica de fora para o acorde poder mudar de tom
+    const [, open, body, close] = /^(\(?)(.*?)(\)?)$/.exec(m[0]);
+    const inner = [[open, body, close], [open, body + close, ''], ['', open + body, close]].find((x) => CHORD.test(x[1]));
+    if (!inner || CHORD.test(m[0])) push(m[0], m.index);
+    else {
+      push(inner[0], m.index);
+      push(inner[1], m.index + inner[0].length);
+      push(inner[2], m.index + inner[0].length + inner[1].length);
+    }
+  }
   return out;
 }
-const FILLER = /^(\||[-–—.:%/()~]+|\(?\d+[xX]\)?|[xX]\d+|\([^)]*\)?|[^()\s]*\)|N\.?C\.?)$/;
+const FILLER = /^([|,]|[-–—.:%/()~]+|\(?\d+[xX]\)?|[xX]\d+|\([^)]*\)?|[^()\s]*\)|N\.?C\.?)$/;
 
 export function isChordLine(line) {
   const p = pieces(line);

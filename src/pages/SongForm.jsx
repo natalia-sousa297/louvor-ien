@@ -88,7 +88,7 @@ export default function SongForm() {
       </div>
       <div className="card pad">
         <h2>Letra e cifra</h2>
-        <p className="muted">Use [Intro], [Verso] ou [Refrão] para marcar seções — personalize o nome como quiser. Para instruções da banda, escreva após o colchete: [Refrão] entra bateria, tribal. Coloque acordes em linhas separadas da letra, mantendo os espaços para o alinhamento. Para negrito, sublinhado ou cor, selecione o trecho e toque no botão; toque de novo para tirar. O H transforma a linha em seção. Escreva os acordes no tom real, sem descontar o capotraste.</p>
+        <p className="muted">Use [Intro], [Verso] ou [Refrão] para marcar seções — personalize o nome como quiser. Para instruções da banda, escreva após o colchete: [Refrão] entra bateria, tribal. Coloque acordes em linhas separadas da letra, mantendo os espaços para o alinhamento. Para negrito, sublinhado ou cor, selecione o trecho e toque no botão; toque de novo para tirar. O H transforma a linha em seção. Escreva os acordes no tom real, sem descontar o capotraste. Acorde só de passagem vai entre parênteses: (Am7).</p>
         {preview
           ? <div className="preview"><Chart content={f.content} semitones={0} size={16} /></div>
           : <Editor value={f.content} onChange={(v) => set('content', v)} placeholder={SAMPLE} />}
